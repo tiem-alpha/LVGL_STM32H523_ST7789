@@ -1,0 +1,29 @@
+# Build outputs
+build/
+*.elf
+*.bin
+*.hex
+*.map
+*.list
+*.lss
+*.o
+*.obj
+*.d
+*.a
+*.su
+*.cyclo
+
+# IDE & CMake caches
+.cache/
+.vscode/
+.idea/
+.settings/
+compile_commands.json
+CMakeUserPresets.json
+
+# Logs & temporary files
+*.log
+*.tmp
+*.bak
+*~
+.DS_Store
