@@ -21,9 +21,9 @@ typedef void (*display_bus_tx_cplt_cb_t)(void *user_data);
 typedef struct display_bus display_bus_t;
 
 typedef struct {
-    display_bus_status_t (*write_cmd)(display_bus_t *bus, uint8_t cmd);
+    display_bus_status_t (*write_command)(display_bus_t *bus, uint8_t cmd);
     display_bus_status_t (*write_data)(display_bus_t *bus, const uint8_t *data, size_t len);
-    display_bus_status_t (*write_data_async)(display_bus_t *bus, const uint8_t *data, size_t len);
+    display_bus_status_t (*transfer)(display_bus_t *bus, const uint8_t *data, size_t len);
     bool (*is_busy)(const display_bus_t *bus);
     void (*set_tx_cplt_cb)(display_bus_t *bus, display_bus_tx_cplt_cb_t cb, void *user_data);
     void (*set_reset)(display_bus_t *bus, bool active);
@@ -36,12 +36,12 @@ struct display_bus {
     void *ctx;
 };
 
-static inline display_bus_status_t display_bus_write_cmd(display_bus_t *bus, uint8_t cmd)
+static inline display_bus_status_t display_bus_write_command(display_bus_t *bus, uint8_t cmd)
 {
-    if ((bus == NULL) || (bus->ops == NULL) || (bus->ops->write_cmd == NULL)) {
+    if ((bus == NULL) || (bus->ops == NULL) || (bus->ops->write_command == NULL)) {
         return DISPLAY_BUS_INVALID_ARG;
     }
-    return bus->ops->write_cmd(bus, cmd);
+    return bus->ops->write_command(bus, cmd);
 }
 
 static inline display_bus_status_t display_bus_write_data(display_bus_t *bus, const uint8_t *data, size_t len)
@@ -52,12 +52,12 @@ static inline display_bus_status_t display_bus_write_data(display_bus_t *bus, co
     return bus->ops->write_data(bus, data, len);
 }
 
-static inline display_bus_status_t display_bus_write_data_async(display_bus_t *bus, const uint8_t *data, size_t len)
+static inline display_bus_status_t display_bus_transfer(display_bus_t *bus, const uint8_t *data, size_t len)
 {
-    if ((bus == NULL) || (bus->ops == NULL) || (bus->ops->write_data_async == NULL)) {
+    if ((bus == NULL) || (bus->ops == NULL) || (bus->ops->transfer == NULL)) {
         return DISPLAY_BUS_INVALID_ARG;
     }
-    return bus->ops->write_data_async(bus, data, len);
+    return bus->ops->transfer(bus, data, len);
 }
 
 static inline bool display_bus_is_busy(const display_bus_t *bus)

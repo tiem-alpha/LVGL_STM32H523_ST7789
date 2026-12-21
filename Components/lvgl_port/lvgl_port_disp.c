@@ -36,7 +36,7 @@ static void lvgl_port_flush_cb(lv_display_t *disp, const lv_area_t *area, uint8_
     /* Swap RGB565 to big-endian for SPI TFT panels */
     lv_draw_sw_rgb565_swap(px_map, px_cnt);
 
-    display_status_t st = display_panel_blit_raw_async(
+    display_status_t st = display_panel_draw_region_async(
         panel,
         (uint16_t)area->x1,
         (uint16_t)area->y1,
@@ -47,7 +47,7 @@ static void lvgl_port_flush_cb(lv_display_t *disp, const lv_area_t *area, uint8_
     );
 
     if (st != DISPLAY_OK) {
-        log_println("[LVGL] blit_raw_async failed!");
+        log_println("[LVGL] draw_region_async failed!");
         lv_display_flush_ready(disp);
     }
 }

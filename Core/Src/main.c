@@ -22,9 +22,8 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "bsp_display.h"
-#include "lvgl_port_disp.h"
+#include "ui.h"
 #include "log.h"
-#include "loading_process.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -111,16 +110,10 @@ int main(void)
   display_panel_fill_rect(s_display, 0, 0, 240, 240, 0xF800U); /* Test red fill */
   HAL_Delay(300);
 
-  lv_init();
-  lv_tick_set_cb(HAL_GetTick);
-  if (lvgl_port_disp_init(s_display) == NULL) {
-    log_println("[MAIN] lvgl_port_disp_init failed!");
+  if (!ui_init(s_display, HAL_GetTick)) {
+    log_println("[MAIN] ui_init failed!");
     Error_Handler();
   }
-
-  lv_obj_t *loading = loading_process_create(lv_screen_active());
-  lv_obj_center(loading);
-  log_println("[MAIN] Loading UI ready.");
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -128,7 +121,7 @@ int main(void)
   uint32_t last_log = HAL_GetTick();
   while (1)
   {
-    lv_timer_handler();
+    ui_process();
     if ((HAL_GetTick() - last_log) >= 1000U) {
       last_log = HAL_GetTick();
       log_println("[MAIN] alive");

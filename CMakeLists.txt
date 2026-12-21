@@ -44,13 +44,26 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 
 # Add sources to executable
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
+    # Display interface & panel drivers
     Components/display/st7789/st7789_panel.c
+
+    # Board configuration & LCD bus implementation (STM32 HAL)
+    Components/bsp/board_config.c
+    Components/bsp/lcd_bus_spi.c
     Components/bsp/bsp_display.c
+
+    # LVGL port
     Components/lvgl_port/lvgl_port_disp.c
+
+    # UI / Screens / Widgets / Assets
+    Components/ui/ui.c
+    Components/ui/screens/screen_boot.c
+    Components/ui/widgets/loading_process.c
+    Components/ui/assets/font_vietnamese_14.c
+
+    # Logging
     Components/log/log.c
     Components/log/SEGGER_RTT.c
-    Components/ui/loading_process.c
-    Components/ui/font_vietnamese_14.c
 )
 
 # Add include paths
@@ -59,8 +72,11 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     Components/display/st7789
     Components/bsp
     Components/lvgl_port
-    Components/log
     Components/ui
+    Components/ui/screens
+    Components/ui/widgets
+    Components/ui/assets
+    Components/log
 )
 
 # Add project symbols (macros)
