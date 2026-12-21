@@ -44,13 +44,14 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 
 # Add sources to executable
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
-    # Display interface & panel drivers
-    Components/display/st7789/st7789_panel.c
+    # Display driver & portable SPI bus
+    Components/display/display_bus_spi.c
+    Components/display/st7789/st7789.c
 
-    # Board configuration & LCD bus implementation (STM32 HAL)
-    Components/bsp/board_config.c
-    Components/bsp/lcd_bus_spi.c
-    Components/bsp/bsp_display.c
+    # STM32 HAL BSP abstractions (GPIO, SPI, Time)
+    Components/bsp/bsp_gpio.c
+    Components/bsp/bsp_spi.c
+    Components/bsp/bsp_time.c
 
     # LVGL port
     Components/lvgl_port/lvgl_port_disp.c

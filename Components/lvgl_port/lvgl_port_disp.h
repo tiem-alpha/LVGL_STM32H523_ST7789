@@ -1,3 +1,12 @@
+/**
+ * @file    lvgl_port_disp.h
+ * @brief   LVGL v9 display port binding to the static display driver API.
+ *
+ * @author  Nguyen Tiem
+ * @date    2026
+ * @copyright Copyright (c) 2026 Nguyen Tiem. All rights reserved.
+ */
+
 #ifndef LVGL_PORT_DISP_H
 #define LVGL_PORT_DISP_H
 
@@ -5,11 +14,13 @@
 extern "C" {
 #endif
 
-#include "display_panel.h"
 #include "lvgl.h"
 
-/* Creates and binds an LVGL display to any display_panel_t implementation */
-lv_display_t *lvgl_port_disp_init(display_panel_t *panel);
+/**
+ * @brief Create and configure an LVGL display using double partial buffers and DMA flush.
+ * @return Pointer to the created lv_display_t instance, or NULL on failure.
+ */
+lv_display_t *lvgl_port_disp_init(void);
 
 #ifdef __cplusplus
 }

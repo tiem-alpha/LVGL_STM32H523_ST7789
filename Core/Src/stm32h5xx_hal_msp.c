@@ -19,6 +19,7 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "bsp_hw_stm32.h"
 /* USER CODE BEGIN Includes */
 
 /* USER CODE END Includes */
@@ -107,12 +108,12 @@ void HAL_SPI_MspInit(SPI_HandleTypeDef* hspi)
     PA6     ------> SPI1_MISO
     PA7     ------> SPI1_MOSI
     */
-    GPIO_InitStruct.Pin = GPIO_PIN_5|GPIO_PIN_6|GPIO_PIN_7;
+    GPIO_InitStruct.Pin = BOARD_LCD_SPI_SCK_PIN | BOARD_LCD_SPI_MISO_PIN | BOARD_LCD_SPI_MOSI_PIN;
     GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
     GPIO_InitStruct.Pull = GPIO_NOPULL;
     GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
-    GPIO_InitStruct.Alternate = GPIO_AF5_SPI1;
-    HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+    GPIO_InitStruct.Alternate = BOARD_LCD_SPI_AF;
+    HAL_GPIO_Init(BOARD_LCD_SPI_SCK_PORT, &GPIO_InitStruct);
 
     /* USER CODE BEGIN SPI1_MspInit 1 */
     __HAL_RCC_GPDMA1_CLK_ENABLE();

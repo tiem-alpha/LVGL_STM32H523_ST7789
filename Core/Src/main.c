@@ -21,9 +21,11 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include "bsp_display.h"
-#include "ui.h"
+#include "display.h"
+#include "bsp_spi.h"
+#include "lvgl_port_disp.h"
 #include "log.h"
+#include "loading_process.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -46,15 +48,13 @@
 SPI_HandleTypeDef hspi1;
 
 /* USER CODE BEGIN PV */
-static display_panel_t *s_display = NULL;
+
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
 static void MPU_Config(void);
-static void MX_GPIO_Init(void);
 static void MX_ICACHE_Init(void);
-static void MX_SPI1_Init(void);
 /* USER CODE BEGIN PFP */
 
 /* USER CODE END PFP */
@@ -95,25 +95,28 @@ int main(void)
   /* USER CODE END SysInit */
 
   /* Initialize all configured peripherals */
-  MX_GPIO_Init();
   MX_ICACHE_Init();
-  MX_SPI1_Init();
   /* USER CODE BEGIN 2 */
   log_init();
   log_println("[MAIN] Booting STM32H523 LVGL...");
 
-  s_display = bsp_display_init(&hspi1);
-  if (s_display == NULL) {
-    log_println("[MAIN] bsp_display_init failed!");
+  if (display_init() != DISPLAY_OK) {
+    log_println("[MAIN] display_init failed!");
     Error_Handler();
   }
-  display_panel_fill_rect(s_display, 0, 0, 240, 240, 0xF800U); /* Test red fill */
+  display_fill_rect(0, 0, display_get_width(), display_get_height(), 0xF800U); /* Test red fill */
   HAL_Delay(300);
 
-  if (!ui_init(s_display, HAL_GetTick)) {
-    log_println("[MAIN] ui_init failed!");
+  lv_init();
+  lv_tick_set_cb(HAL_GetTick);
+  if (lvgl_port_disp_init() == NULL) {
+    log_println("[MAIN] lvgl_port_disp_init failed!");
     Error_Handler();
   }
+
+  lv_obj_t *loading = loading_process_create(lv_screen_active());
+  lv_obj_center(loading);
+  log_println("[MAIN] Loading UI ready.");
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -121,7 +124,7 @@ int main(void)
   uint32_t last_log = HAL_GetTick();
   while (1)
   {
-    ui_process();
+    lv_timer_handler();
     if ((HAL_GetTick() - last_log) >= 1000U) {
       last_log = HAL_GetTick();
       log_println("[MAIN] alive");
@@ -223,86 +226,10 @@ static void MX_ICACHE_Init(void)
 
 }
 
-/**
-  * @brief SPI1 Initialization Function
-  * @param None
-  * @retval None
-  */
-static void MX_SPI1_Init(void)
-{
-
-  /* USER CODE BEGIN SPI1_Init 0 */
-
-  /* USER CODE END SPI1_Init 0 */
-
-  /* USER CODE BEGIN SPI1_Init 1 */
-
-  /* USER CODE END SPI1_Init 1 */
-  /* SPI1 parameter configuration*/
-  hspi1.Instance = SPI1;
-  hspi1.Init.Mode = SPI_MODE_MASTER;
-  hspi1.Init.Direction = SPI_DIRECTION_2LINES;
-  hspi1.Init.DataSize = SPI_DATASIZE_8BIT;
-  hspi1.Init.CLKPolarity = SPI_POLARITY_LOW;
-  hspi1.Init.CLKPhase = SPI_PHASE_1EDGE;
-  hspi1.Init.NSS = SPI_NSS_SOFT;
-  hspi1.Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_4;
-  hspi1.Init.FirstBit = SPI_FIRSTBIT_MSB;
-  hspi1.Init.TIMode = SPI_TIMODE_DISABLE;
-  hspi1.Init.CRCCalculation = SPI_CRCCALCULATION_DISABLE;
-  hspi1.Init.CRCPolynomial = 0x7;
-  hspi1.Init.NSSPMode = SPI_NSS_PULSE_DISABLE;
-  hspi1.Init.NSSPolarity = SPI_NSS_POLARITY_LOW;
-  hspi1.Init.FifoThreshold = SPI_FIFO_THRESHOLD_01DATA;
-  hspi1.Init.MasterSSIdleness = SPI_MASTER_SS_IDLENESS_00CYCLE;
-  hspi1.Init.MasterInterDataIdleness = SPI_MASTER_INTERDATA_IDLENESS_00CYCLE;
-  hspi1.Init.MasterReceiverAutoSusp = SPI_MASTER_RX_AUTOSUSP_DISABLE;
-  hspi1.Init.MasterKeepIOState = SPI_MASTER_KEEP_IO_STATE_DISABLE;
-  hspi1.Init.IOSwap = SPI_IO_SWAP_DISABLE;
-  hspi1.Init.ReadyMasterManagement = SPI_RDY_MASTER_MANAGEMENT_INTERNALLY;
-  hspi1.Init.ReadyPolarity = SPI_RDY_POLARITY_HIGH;
-  if (HAL_SPI_Init(&hspi1) != HAL_OK)
-  {
-    Error_Handler();
-  }
-  /* USER CODE BEGIN SPI1_Init 2 */
-
-  /* USER CODE END SPI1_Init 2 */
-
-}
-
-/**
-  * @brief GPIO Initialization Function
-  * @param None
-  * @retval None
-  */
-static void MX_GPIO_Init(void)
-{
-  /* USER CODE BEGIN MX_GPIO_Init_1 */
-
-  /* USER CODE END MX_GPIO_Init_1 */
-
-  /* GPIO Ports Clock Enable */
-  __HAL_RCC_GPIOA_CLK_ENABLE();
-
-  /* USER CODE BEGIN MX_GPIO_Init_2 */
-  GPIO_InitTypeDef GPIO_InitStruct = {0};
-
-  HAL_GPIO_WritePin(GPIOA, LCD_CS_Pin | LCD_RST_Pin, GPIO_PIN_SET);
-  HAL_GPIO_WritePin(GPIOA, LCD_DC_Pin | LCD_BL_Pin, GPIO_PIN_RESET);
-
-  GPIO_InitStruct.Pin = LCD_BL_Pin | LCD_RST_Pin | LCD_DC_Pin | LCD_CS_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
-  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
-  /* USER CODE END MX_GPIO_Init_2 */
-}
-
 /* USER CODE BEGIN 4 */
 void HAL_SPI_TxCpltCallback(SPI_HandleTypeDef *hspi)
 {
-  bsp_display_spi_tx_cplt_isr(hspi);
+  bsp_spi_tx_cplt_isr(hspi);
 }
 /* USER CODE END 4 */
 

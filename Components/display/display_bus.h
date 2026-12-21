@@ -1,3 +1,15 @@
+/**
+ * @file    display_bus.h
+ * @brief   Abstract static display bus interface for LCD/OLED panel drivers.
+ *
+ * Decouples display controller drivers (e.g. ST7789, ILI9341, SSD1306) from
+ * the physical transport protocol (SPI, 8080 parallel, I2C).
+ *
+ * @author  Nguyen Tiem
+ * @date    2026
+ * @copyright Copyright (c) 2026 Nguyen Tiem. All rights reserved.
+ */
+
 #ifndef DISPLAY_BUS_H
 #define DISPLAY_BUS_H
 
@@ -9,92 +21,79 @@ extern "C" {
 #include <stddef.h>
 #include <stdint.h>
 
+/** @brief Status codes returned by display bus operations. */
 typedef enum {
-    DISPLAY_BUS_OK = 0,
-    DISPLAY_BUS_ERR = -1,
-    DISPLAY_BUS_BUSY = -2,
-    DISPLAY_BUS_INVALID_ARG = -3,
+    DISPLAY_BUS_OK = 0,          /**< Operation completed successfully. */
+    DISPLAY_BUS_ERR = -1,        /**< Transport error. */
+    DISPLAY_BUS_BUSY = -2,       /**< Bus is busy with an ongoing DMA transfer. */
+    DISPLAY_BUS_INVALID_ARG = -3 /**< Invalid argument passed to bus API. */
 } display_bus_status_t;
 
+/**
+ * @brief Callback invoked when an asynchronous bus transfer finishes.
+ * @param user_data User-defined context pointer.
+ */
 typedef void (*display_bus_tx_cplt_cb_t)(void *user_data);
 
-typedef struct display_bus display_bus_t;
+/**
+ * @brief Initialize the display bus state and underlying hardware port.
+ * @return DISPLAY_BUS_OK on success.
+ */
+display_bus_status_t display_bus_init(void);
 
-typedef struct {
-    display_bus_status_t (*write_command)(display_bus_t *bus, uint8_t cmd);
-    display_bus_status_t (*write_data)(display_bus_t *bus, const uint8_t *data, size_t len);
-    display_bus_status_t (*transfer)(display_bus_t *bus, const uint8_t *data, size_t len);
-    bool (*is_busy)(const display_bus_t *bus);
-    void (*set_tx_cplt_cb)(display_bus_t *bus, display_bus_tx_cplt_cb_t cb, void *user_data);
-    void (*set_reset)(display_bus_t *bus, bool active);
-    void (*set_backlight)(display_bus_t *bus, bool on);
-    void (*delay_ms)(display_bus_t *bus, uint32_t ms);
-} display_bus_ops_t;
+/**
+ * @brief Send a single 8-bit command byte to the display controller (blocking).
+ * @param cmd Command byte.
+ * @return DISPLAY_BUS_OK on success, DISPLAY_BUS_BUSY, or DISPLAY_BUS_ERR.
+ */
+display_bus_status_t display_bus_write_command(uint8_t cmd);
 
-struct display_bus {
-    const display_bus_ops_t *ops;
-    void *ctx;
-};
+/**
+ * @brief Send a data buffer to the display controller (blocking).
+ * @param data Pointer to data buffer.
+ * @param len  Number of bytes to transmit.
+ * @return DISPLAY_BUS_OK on success, or an error code.
+ */
+display_bus_status_t display_bus_write_data(const uint8_t *data, size_t len);
 
-static inline display_bus_status_t display_bus_write_command(display_bus_t *bus, uint8_t cmd)
-{
-    if ((bus == NULL) || (bus->ops == NULL) || (bus->ops->write_command == NULL)) {
-        return DISPLAY_BUS_INVALID_ARG;
-    }
-    return bus->ops->write_command(bus, cmd);
-}
+/**
+ * @brief Start an asynchronous (DMA) data transfer to the display controller.
+ * @param data Pointer to data buffer (must remain valid until completion callback).
+ * @param len  Number of bytes to transmit (automatically chunked if > 65535).
+ * @return DISPLAY_BUS_OK if started, DISPLAY_BUS_BUSY, or an error code.
+ */
+display_bus_status_t display_bus_transfer(const uint8_t *data, size_t len);
 
-static inline display_bus_status_t display_bus_write_data(display_bus_t *bus, const uint8_t *data, size_t len)
-{
-    if ((bus == NULL) || (bus->ops == NULL) || (bus->ops->write_data == NULL)) {
-        return DISPLAY_BUS_INVALID_ARG;
-    }
-    return bus->ops->write_data(bus, data, len);
-}
+/**
+ * @brief Check if an asynchronous bus transfer is currently active.
+ * @return true if busy, false otherwise.
+ */
+bool display_bus_is_busy(void);
 
-static inline display_bus_status_t display_bus_transfer(display_bus_t *bus, const uint8_t *data, size_t len)
-{
-    if ((bus == NULL) || (bus->ops == NULL) || (bus->ops->transfer == NULL)) {
-        return DISPLAY_BUS_INVALID_ARG;
-    }
-    return bus->ops->transfer(bus, data, len);
-}
+/**
+ * @brief Register a completion callback for display_bus_transfer().
+ * @param cb        Callback function (called from DMA ISR context).
+ * @param user_data Context pointer forwarded to @p cb.
+ */
+void display_bus_set_tx_cplt_cb(display_bus_tx_cplt_cb_t cb, void *user_data);
 
-static inline bool display_bus_is_busy(const display_bus_t *bus)
-{
-    if ((bus == NULL) || (bus->ops == NULL) || (bus->ops->is_busy == NULL)) {
-        return false;
-    }
-    return bus->ops->is_busy(bus);
-}
+/**
+ * @brief Drive the display hardware reset line.
+ * @param active true to assert reset, false to release reset.
+ */
+void display_bus_set_reset(bool active);
 
-static inline void display_bus_set_tx_cplt_cb(display_bus_t *bus, display_bus_tx_cplt_cb_t cb, void *user_data)
-{
-    if ((bus != NULL) && (bus->ops != NULL) && (bus->ops->set_tx_cplt_cb != NULL)) {
-        bus->ops->set_tx_cplt_cb(bus, cb, user_data);
-    }
-}
+/**
+ * @brief Control the display backlight line.
+ * @param on true to enable backlight, false to disable.
+ */
+void display_bus_set_backlight(bool on);
 
-static inline void display_bus_set_reset(display_bus_t *bus, bool active)
-{
-    if ((bus != NULL) && (bus->ops != NULL) && (bus->ops->set_reset != NULL)) {
-        bus->ops->set_reset(bus, active);
-    }
-}
-
-static inline void display_bus_set_backlight(display_bus_t *bus, bool on)
-{
-    if ((bus != NULL) && (bus->ops != NULL) && (bus->ops->set_backlight != NULL)) {
-        bus->ops->set_backlight(bus, on);
-    }
-}
-
-static inline void display_bus_delay_ms(display_bus_t *bus, uint32_t ms)
-{
-    if ((bus != NULL) && (bus->ops != NULL) && (bus->ops->delay_ms != NULL)) {
-        bus->ops->delay_ms(bus, ms);
-    }
-}
+/**
+ * @brief Blocking millisecond delay.
+ * @param ms Delay duration in milliseconds.
+ */
+void display_bus_delay_ms(uint32_t ms);
 
 #ifdef __cplusplus
 }

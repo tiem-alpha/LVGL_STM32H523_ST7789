@@ -4,16 +4,16 @@
 #include "screen_boot.h"
 #include "log.h"
 
-bool ui_init(display_panel_t *panel, ui_tick_cb_t tick_cb)
+bool ui_init(ui_tick_cb_t tick_cb)
 {
-    if ((panel == NULL) || (tick_cb == NULL)) {
+    if (tick_cb == NULL) {
         return false;
     }
 
     lv_init();
     lv_tick_set_cb(tick_cb);
 
-    if (lvgl_port_disp_init(panel) == NULL) {
+    if (lvgl_port_disp_init() == NULL) {
         log_println("[UI] lvgl_port_disp_init failed!");
         return false;
     }
