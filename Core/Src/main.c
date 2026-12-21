@@ -104,8 +104,8 @@ int main(void)
     log_println("[MAIN] display_init failed!");
     Error_Handler();
   }
-  display_fill_rect(0, 0, display_get_width(), display_get_height(), 0xF800U); /* Test red fill */
-  HAL_Delay(300);
+  // display_fill_rect(0, 0, display_get_width(), display_get_height(), 0xF800U); /* Test red fill */
+  // HAL_Delay(300);
 
   lv_init();
   lv_tick_set_cb(HAL_GetTick);

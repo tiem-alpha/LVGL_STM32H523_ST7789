@@ -69,6 +69,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
 
 # Add include paths
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
+    Components/common
     Components/display
     Components/display/st7789
     Components/bsp
@@ -83,6 +84,11 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
 # Add project symbols (macros)
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
     LOG_ENABLE
+)
+
+# Force-include global system types & utility macros into all C sources
+target_compile_options(${CMAKE_PROJECT_NAME} PRIVATE
+    $<$<COMPILE_LANGUAGE:C>:-include${CMAKE_CURRENT_SOURCE_DIR}/Components/common/sys_types.h>
 )
 
 # Remove wrong libob.a library dependency when using cpp files

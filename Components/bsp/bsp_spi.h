@@ -2,8 +2,9 @@
  * @file    bsp_spi.h
  * @brief   Platform-independent SPI bus abstraction for board peripherals.
  *
- * Provides blocking and DMA-based SPI transmit APIs indexed by logical
- * bsp_spi_t channels mapped in board_config.h.
+ * Provides MCU-independent SPI configuration (mode, bit order, data width,
+ * clock frequency) along with blocking and DMA transmit APIs indexed by
+ * logical bsp_spi_t channels.
  *
  * @author  Nguyen Tiem
  * @date    2026
@@ -26,15 +27,38 @@ typedef enum {
     BSP_SPI_COUNT    /**< Total number of configured SPI channels. */
 } bsp_spi_t;
 
+/** @brief Standard SPI clock polarity and phase modes. */
+typedef enum {
+    BSP_SPI_MODE_0 = 0, /**< CPOL = 0, CPHA = 0 (1st edge). */
+    BSP_SPI_MODE_1 = 1, /**< CPOL = 0, CPHA = 1 (2nd edge). */
+    BSP_SPI_MODE_2 = 2, /**< CPOL = 1, CPHA = 0 (1st edge). */
+    BSP_SPI_MODE_3 = 3  /**< CPOL = 1, CPHA = 1 (2nd edge). */
+} bsp_spi_mode_t;
+
+/** @brief SPI frame bit transmission order. */
+typedef enum {
+    BSP_SPI_BIT_ORDER_MSB = 0, /**< Most significant bit first. */
+    BSP_SPI_BIT_ORDER_LSB = 1  /**< Least significant bit first. */
+} bsp_spi_bit_order_t;
+
+/** @brief MCU-independent SPI bus configuration parameters. */
+typedef struct {
+    uint32_t clock_hz;         /**< Desired SPI clock in Hz (0 = use board default prescaler). */
+    bsp_spi_mode_t mode;       /**< SPI clock mode (0..3). */
+    bsp_spi_bit_order_t order; /**< Bit transmission order (MSB/LSB). */
+    uint8_t data_bits;         /**< Frame size in bits (8 or 16; 0 = default 8). */
+} bsp_spi_config_t;
+
 /** @brief Callback invoked from ISR context when a DMA transmit completes. */
 typedef void (*bsp_spi_tx_cplt_cb_t)(void);
 
 /**
- * @brief Initialize the hardware SPI peripheral, SCK/MISO/MOSI pins, and DMA for a logical channel.
+ * @brief Initialize a logical SPI channel with the given portable configuration.
  * @param bus Logical SPI channel.
+ * @param cfg Pointer to SPI configuration (NULL uses Mode 0, MSB, 8-bit, board default speed).
  * @return true on success, false on error.
  */
-bool bsp_spi_init(bsp_spi_t bus);
+bool bsp_spi_init(bsp_spi_t bus, const bsp_spi_config_t *cfg);
 
 /**
  * @brief Register a DMA transmit-complete callback for a logical SPI channel.

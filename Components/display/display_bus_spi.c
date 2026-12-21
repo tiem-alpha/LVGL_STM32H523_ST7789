@@ -58,7 +58,14 @@ display_bus_status_t display_bus_init(void)
     s_tx_cplt_user_data = NULL;
 
     bsp_gpio_init();
-    if (!bsp_spi_init(BSP_SPI_LCD)) {
+
+    const bsp_spi_config_t spi_cfg = {
+        .clock_hz  = 0U, /* Use board default SPI clock */
+        .mode      = BSP_SPI_MODE_0,
+        .order     = BSP_SPI_BIT_ORDER_MSB,
+        .data_bits = 8U,
+    };
+    if (!bsp_spi_init(BSP_SPI_LCD, &spi_cfg)) {
         return DISPLAY_BUS_ERR;
     }
 
